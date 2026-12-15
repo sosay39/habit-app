@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="継続する技術" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>継続する技術｜習慣三原則トラッカー</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #ffffff;
+      color: #4338ca;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+    .heatmap-cell {
+      transition: transform 0.15s ease;
+    }
+    .heatmap-cell:hover {
+      transform: scale(1.18);
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeSlideIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="flame" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">継続する技術 トラッカー</h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">習慣三原則</span>
+          </div>
+          <p id="header-date" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
+          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+          <span>三原則スコア: <strong id="header-score" class="text-slate-900">0%</strong></span>
+        </div>
+        <button id="btn-open-add" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>習慣を設計</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-3">
+      <nav class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 max-w-md" aria-label="メインナビゲーション">
+        <button type="button" data-tab="today" class="nav-tab tab-active flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>今日の習慣</span>
+        </button>
+        <button type="button" data-tab="analytics" class="nav-tab text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span>記録・分析</span>
+        </button>
+        <button type="button" data-tab="guide" class="nav-tab text-slate-600 hover:text-slate-900 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>継続のコツ</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+    <!-- View 1: Today -->
+    <section id="view-today" class="space-y-5">
+      <!-- Summary KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>今日の達成</span>
+            <i data-lucide="check-square" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="kpi-today-done" class="text-2xl font-bold text-slate-900">0</span>
+            <span id="kpi-today-total" class="text-xs text-slate-500">/ 0 件</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>最長連続記録</span>
+            <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="kpi-max-streak" class="text-2xl font-bold text-slate-900">0</span>
+            <span class="text-xs text-slate-500">日連続</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>5分目標クリア</span>
+            <i data-lucide="timer" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="kpi-five-min-count" class="text-2xl font-bold text-slate-900">0</span>
+            <span class="text-xs text-slate-500">習慣が5分以内</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+            <span>10秒代替で維持</span>
+            <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1">
+            <span id="kpi-mini-saves" class="text-2xl font-bold text-slate-900">0</span>
+            <span class="text-xs text-slate-500">回ゼロ回避</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Principle 3 Recovery Alert (shown dynamically when any habit missed yesterday) -->
+      <div id="recovery-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3">
+        <div class="p-2 rounded-xl bg-amber-100 text-amber-700 shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1 text-sm">
+          <p class="font-bold text-amber-900">原則3アラート：昨日はお休みの習慣がありました</p>
+          <p class="text-amber-800 mt-0.5 leading-relaxed">
+            書籍データでは、1日サボると30日以内に<strong>92.5%が挫折</strong>してしまいます。今日は完璧を目指さず、<strong>「10秒代替行動」</strong>だけでも実行して連続の糸をつなぎましょう！
+          </p>
+        </div>
+      </div>
+
+      <!-- Filter & Helper Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-filter="all" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white cursor-pointer transition">すべて</button>
+          <button type="button" data-filter="exercise" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">運動・健康</button>
+          <button type="button" data-filter="study" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">勉強・スキル</button>
+          <button type="button" data-filter="life" class="filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">生活・その他</button>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="btn-export-json" type="button" class="text-xs text-indigo-600 hover:text-indigo-800 underline underline-offset-2 cursor-pointer">
+            バックアップ保存
+          </button>
+          <label class="text-xs text-indigo-600 hover:text-indigo-800 underline underline-offset-2 cursor-pointer">
+            復元
+            <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+          <button id="btn-reset-demo" type="button" class="text-xs text-slate-500 hover:text-slate-800 underline underline-offset-2 cursor-pointer">
+            サンプル履歴をリセット
+          </button>
+        </div>
+      </div>
+
+      <!-- Habit Cards List -->
+      <div id="habit-list" class="space-y-4"></div>
+    </section>
+
+    <!-- View 2: Analytics -->
+    <section id="view-analytics" class="hidden space-y-6">
+      <!-- 14-Day Chart -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">過去14日間の継続アクション推移</h2>
+            <p class="text-xs text-slate-500 mt-0.5">「5分クリア」と「10秒代替」の合計でゼロの日を作らない記録</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>5分クリア</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span>10秒代替</span>
+          </div>
+        </div>
+        <div class="relative h-64">
+          <canvas id="trend-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- 30-Day Challenge Heatmaps per Habit -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <div class="mb-4">
+          <h2 class="text-base font-bold text-slate-900">30日間チャレンジ・ヒートマップ</h2>
+          <p class="text-xs text-slate-500 mt-0.5">戸田大介氏の分析では、まず30日間続けることが習慣化の大きな節目になります</p>
+        </div>
+        <div id="heatmap-list" class="space-y-5"></div>
+      </div>
+
+      <!-- Principle Compliance Diagnostic -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <h2 class="text-base font-bold text-slate-900 mb-1">習慣三原則・設計診断</h2>
+        <p class="text-xs text-slate-500 mb-4">三原則をすべて満たすと、30日間継続成功率が <strong class="text-indigo-600">8.23倍</strong> 高まることがデータで示されています</p>
+        <div id="diagnostic-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- View 3: Guide (Book Principles & Data) -->
+    <section id="view-guide" class="hidden space-y-6">
+      <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-6 text-white shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-indigo-100">戸田大介『継続する技術』より</p>
+        <h2 class="text-xl sm:text-2xl font-bold mt-1">意志ややる気に頼らず、「仕組み」で続ける3原則</h2>
+        <p class="text-sm text-indigo-100 mt-2 leading-relaxed">
+          200万ダウンロード超の習慣化アプリ「継続する技術」の行動データ（5万7,059件の分析）から、習慣三原則を守った人は守らなかった人に比べて、30日間継続成功率が <strong class="text-white underline decoration-amber-300 decoration-2 underline-offset-4">8.23倍</strong> 高いことが確認されています。
+        </p>
+      </div>
+
+      <!-- 3 Principles Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg mb-3">1</div>
+          <h3 class="font-bold text-slate-900 text-base">すごく目標を下げる</h3>
+          <p class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md self-start mt-2">目安：準備込みで1日5分以内</p>
+          <p class="text-sm text-slate-600 mt-3 leading-relaxed flex-1">
+            60分以上かかる目標を設定すると <strong>94.3%が挫折</strong> します。まずは「準備を含めて5分以内」に終わる低い目標を設定し、物足りなければ5分やった後にプラスαで続けるのがコツです。
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col">
+          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-lg mb-3">2</div>
+          <h3 class="font-bold text-slate-900 text-base">動けるときに思い出す</h3>
+          <p class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md self-start mt-2">リマインダーで成功率 4.47倍</p>
+          <p class="text-sm text-slate-600 mt-3 leading-relaxed flex-1">
+            人には「動きやすいタイミング」と「動きづらいタイミング」があります。シャワーの前や通勤電車など、すでに習慣化されている行動に紐づけ、リマインダーで思い出しましょう。
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-lg mb-3">3</div>
+          <h3 class="font-bold text-slate-900 text-base">例外を設けない</h3>
+          <p class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md self-start mt-2">1日サボると 92.5%が挫折</p>
+          <p class="text-sm text-slate-600 mt-3 leading-relaxed flex-1">
+            1日でもサボると69.1%が二度と行動しなくなります。どうしても5分できない日は「スクワット1回」「本を開くだけ」など <strong>10秒の代替行動</strong> で完全なゼロを防ぎましょう。
+          </p>
+        </div>
+      </div>
+
+      <!-- Failure Rate Chart from Book Data -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+        <h3 class="text-base font-bold text-slate-900">参考データ：対策なしで始めた場合の30日以内挫折率</h3>
+        <p class="text-xs text-slate-500 mt-0.5 mb-4">出典：戸田大介『継続する技術』アプリユーザーデータ分析より</p>
+        <div class="relative h-60">
+          <canvas id="failure-rate-chart"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Habit Modal -->
+  <div id="habit-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-5 sm:p-6 my-auto animate-in">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h2 id="modal-title" class="text-lg font-bold text-slate-900">新しい習慣を設計する</h2>
+        <button id="btn-close-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="habit-form" class="mt-4 space-y-4">
+        <input type="hidden" id="field-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="field-title" class="block text-xs font-semibold text-slate-700 mb-1">続けたいこと（タイトル）<span class="text-rose-500">*</span></label>
+            <input id="field-title" type="text" required placeholder="例：英語リスニング、体幹トレーニング" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="field-category" class="block text-xs font-semibold text-slate-700 mb-1">カテゴリ</label>
+            <select id="field-category" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="exercise">運動・健康</option>
+              <option value="study">勉強・スキル</option>
+              <option value="life">生活・その他</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Principle 1 -->
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-800">原則1：すごく目標を下げる（5分以内）</span>
+            <span id="duration-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ベスト！</span>
+          </div>
+          <div>
+            <label for="field-minutes" class="block text-xs font-medium text-slate-700 mb-1">準備を含めた所要時間: <strong id="minutes-display">5</strong>分</label>
+            <input id="field-minutes" type="range" min="1" max="75" value="5" class="w-full accent-indigo-600 cursor-pointer" />
+          </div>
+          <div>
+            <label for="field-goal" class="block text-xs font-medium text-slate-700 mb-1">具体的な5分目標 <span class="text-rose-500">*</span></label>
+            <input id="field-goal" type="text" required placeholder="例：英単語アプリを開いて3問だけ解く" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Principle 2 -->
+        <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+          <span class="block text-xs font-bold text-indigo-800">原則2：動けるときに思い出す</span>
+          <div>
+            <label for="field-trigger" class="block text-xs font-medium text-slate-700 mb-1">どの行動の直後にやる？（トリガー）<span class="text-rose-500">*</span></label>
+            <input id="field-trigger" type="text" required placeholder="例：お風呂に入る前、通勤電車に座ったとき" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-preset-trigger="朝起きてコップ1杯の水を飲んだ後" class="preset-trigger px-2 py-1 rounded-md bg-white border border-indigo-200 text-[11px] text-indigo-700 hover:bg-indigo-100 cursor-pointer">朝の水の後</button>
+              <button type="button" data-preset-trigger="通勤電車に乗ったとき" class="preset-trigger px-2 py-1 rounded-md bg-white border border-indigo-200 text-[11px] text-indigo-700 hover:bg-indigo-100 cursor-pointer">通勤電車の中</button>
+              <button type="button" data-preset-trigger="お風呂に入る前" class="preset-trigger px-2 py-1 rounded-md bg-white border border-indigo-200 text-[11px] text-indigo-700 hover:bg-indigo-100 cursor-pointer">お風呂の前</button>
+              <button type="button" data-preset-trigger="歯磨きを終えた直後" class="preset-trigger px-2 py-1 rounded-md bg-white border border-indigo-200 text-[11px] text-indigo-700 hover:bg-indigo-100 cursor-pointer">歯磨きの後</button>
+            </div>
+          </div>
+          <div>
+            <label for="field-reminder" class="block text-xs font-medium text-slate-700 mb-1">リマインダー目安時刻（任意・設定で成功率4.47倍）</label>
+            <input id="field-reminder" type="time" value="20:00" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Principle 3 -->
+        <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+          <span class="block text-xs font-bold text-amber-800">原則3：例外を設けない（10秒〜30秒の代替行動）</span>
+          <div>
+            <label for="field-fallback" class="block text-xs font-medium text-slate-700 mb-1">どうしても5分できない日の「最低ライン」<span class="text-rose-500">*</span></label>
+            <input id="field-fallback" type="text" required placeholder="例：スクワット1回だけ / 本の表紙を開いて1行読む" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btn-cancel-modal" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">キャンセル</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 animate-in">
+      <h3 class="text-base font-bold text-slate-900">習慣を削除しますか？</h3>
+      <p id="delete-modal-desc" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="flex items-center justify-end gap-2 mt-5">
+        <button id="btn-cancel-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">戻る</button>
+        <button id="btn-confirm-delete" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'keizoku_habits_v1';
+
+      function getDateStr(offsetDays = 0) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function createDefaultHabits() {
+        return [
+          {
+            id: 'h_english',
+            title: '英語リスニング',
+            category: 'study',
+            fiveMinGoal: '英語Podcastを5分だけ聴く',
+            estimatedMinutes: 5,
+            triggerTiming: '朝の通勤電車に座ったとき',
+            reminderTime: '08:15',
+            fallbackGoal: 'アプリを開いて音声を10秒だけ再生する',
+            logs: {
+              [getDateStr(-5)]: 'full',
+              [getDateStr(-4)]: 'full',
+              [getDateStr(-3)]: 'mini',
+              [getDateStr(-2)]: 'full',
+              [getDateStr(-1)]: 'full'
+            }
+          },
+          {
+            id: 'h_stretch',
+            title: '自宅ストレッチ',
+            category: 'exercise',
+            fiveMinGoal: '肩と腰のストレッチを5分行う',
+            estimatedMinutes: 5,
+            triggerTiming: 'お風呂に入る直前',
+            reminderTime: '21:30',
+            fallbackGoal: '前屈を1回だけ（10秒）する',
+            logs: {
+              [getDateStr(-4)]: 'full',
+              [getDateStr(-3)]: 'full',
+              [getDateStr(-2)]: 'mini'
+              // 昨日は未記録にして「原則3アラート」のデモ動作をわかりやすくする
+            }
+          },
+          {
+            id: 'h_reading',
+            title: '技術書・ビジネス書を読む',
+            category: 'life',
+            fiveMinGoal: '本を開いて見開き2ページ（約5分）読む',
+            estimatedMinutes: 5,
+            triggerTiming: '寝る前にベッドに入ったとき',
+            reminderTime: '23:00',
+            fallbackGoal: '本の表紙を開いて1行だけ目を通す',
+            logs: {
+              [getDateStr(-6)]: 'full',
+              [getDateStr(-5)]: 'mini',
+              [getDateStr(-4)]: 'full',
+              [getDateStr(-3)]: 'full',
+              [getDateStr(-2)]: 'full',
+              [getDateStr(-1)]: 'mini'
+            }
+          }
+        ];
+      }
+
+      function loadHabits() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {
+          // localStorage unavailable
+        }
+        return createDefaultHabits();
+      }
+
+      function saveHabits() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.habits));
+        } catch (e) {
+          // ignore
+        }
+      }
+
+      const state = {
+        habits: loadHabits(),
+        activeTab: 'today',
+        filter: 'all',
+        editingId: null,
+        deletingId: null,
+        trendChart: null,
+        failureChart: null
+      };
+
+      const categoryMeta = {
+        exercise: { label: '運動・健康', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        study: { label: '勉強・スキル', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        life: { label: '生活・その他', badge: 'bg-slate-100 text-slate-700 border-slate-200' }
+      };
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = type === 'amber'
+          ? 'bg-amber-900 text-amber-50'
+          : type === 'info'
+          ? 'bg-slate-800 text-white'
+          : 'bg-emerald-800 text-white';
+        toast.className = `${colors} pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 animate-in`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 250);
+        }, 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function calcStreak(habit) {
+        const today = getDateStr(0);
+        const yesterday = getDateStr(-1);
+        let streak = 0;
+        let offset = habit.logs[today] ? 0 : habit.logs[yesterday] ? -1 : null;
+        if (offset === null) return 0;
+        while (habit.logs[getDateStr(offset)]) {
+          streak++;
+          offset--;
+        }
+        return streak;
+      }
+
+      function calcPrincipleCompliance(habit) {
+        const p1 = Number(habit.estimatedMinutes) <= 5;
+        const p2 = Boolean(habit.triggerTiming && habit.triggerTiming.trim()) && Boolean(habit.reminderTime);
+        const p3 = Boolean(habit.fallbackGoal && habit.fallbackGoal.trim());
+        const count = [p1, p2, p3].filter(Boolean).length;
+        return { p1, p2, p3, count };
+      }
+
+      function isNearReminder(reminderTime) {
+        if (!reminderTime) return false;
+        const [rh, rm] = reminderTime.split(':').map(Number);
+        if (Number.isNaN(rh) || Number.isNaN(rm)) return false;
+        const now = new Date();
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        const remMin = rh * 60 + rm;
+        return Math.abs(nowMin - remMin) <= 90;
+      }
+
+      function renderHeader() {
+        const now = new Date();
+        const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+        document.getElementById('header-date').textContent =
+          `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日（${weekdays[now.getDay()]}）`;
+
+        const totalChecks = state.habits.length * 3;
+        const passedChecks = state.habits.reduce((acc, h) => acc + calcPrincipleCompliance(h).count, 0);
+        const score = totalChecks > 0 ? Math.round((passedChecks / totalChecks) * 100) : 0;
+        document.getElementById('header-score').textContent = `${score}%`;
+      }
+
+      function renderTodayView() {
+        const today = getDateStr(0);
+        const yesterday = getDateStr(-1);
+
+        // KPIs
+        const total = state.habits.length;
+        const doneToday = state.habits.filter(h => Boolean(h.logs[today])).length;
+        const maxStreak = state.habits.reduce((max, h) => Math.max(max, calcStreak(h)), 0);
+        const fiveMinCount = state.habits.filter(h => Number(h.estimatedMinutes) <= 5).length;
+        const miniSaves = state.habits.reduce((sum, h) => {
+          return sum + Object.values(h.logs).filter(v => v === 'mini').length;
+        }, 0);
+
+        document.getElementById('kpi-today-done').textContent = String(doneToday);
+        document.getElementById('kpi-today-total').textContent = `/ ${total} 件`;
+        document.getElementById('kpi-max-streak').textContent = String(maxStreak);
+        document.getElementById('kpi-five-min-count').textContent = String(fiveMinCount);
+        document.getElementById('kpi-mini-saves').textContent = String(miniSaves);
+
+        // Recovery banner if any habit missed yesterday AND not done today
+        const needsRecovery = state.habits.some(h => !h.logs[yesterday] && !h.logs[today]);
+        const banner = document.getElementById('recovery-banner');
+        banner.classList.toggle('hidden', !needsRecovery);
+
+        // Filtered habits
+        const filtered = state.filter === 'all'
+          ? state.habits
+          : state.habits.filter(h => h.category === state.filter);
+
+        const listEl = document.getElementById('habit-list');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+              <p class="text-sm font-semibold text-slate-700">このカテゴリの習慣はまだありません</p>
+              <p class="text-xs text-slate-500 mt-1">右上の「習慣を設計」ボタンから、5分でできる小さな習慣を追加しましょう。</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(h => {
+          const status = h.logs[today] || null;
+          const missedYesterday = !h.logs[yesterday] && !status;
+          const streak = calcStreak(h);
+          const comp = calcPrincipleCompliance(h);
+          const cat = categoryMeta[h.category] || categoryMeta.life;
+          const nearTime = isNearReminder(h.reminderTime);
+
+          const cardBorder = status === 'full'
+            ? 'border-emerald-300 bg-emerald-50/20'
+            : status === 'mini'
+            ? 'border-amber-300 bg-amber-50/20'
+            : missedYesterday
+            ? 'border-amber-200 bg-white'
+            : 'border-slate-200 bg-white';
+
+          const fullBtnClass = status === 'full'
+            ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-200'
+            : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200';
+
+          const miniBtnClass = status === 'mini'
+            ? 'bg-amber-500 text-white shadow-xs ring-2 ring-amber-200'
+            : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200';
+
+          return `
+            <article class="rounded-2xl border ${cardBorder} p-4 sm:p-5 shadow-xs transition animate-in" data-habit-id="${escapeHtml(h.id)}">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cat.badge}">${cat.label}</span>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${comp.p1 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                      <i data-lucide="clock" class="w-3 h-3"></i>${h.estimatedMinutes}分目標
+                    </span>
+                    ${nearTime && !status ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-600 text-white animate-pulse">今が動きやすい時間！</span>` : ''}
+                    ${missedYesterday ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800">2日休み回避ライン</span>` : ''}
+                  </div>
+                  <h3 class="text-base sm:text-lg font-bold text-slate-900">${escapeHtml(h.title)}</h3>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">
+                    <i data-lucide="flame" class="w-3.5 h-3.5 ${streak > 0 ? 'text-amber-500' : 'text-slate-400'}"></i>
+                    <span>${streak}日連続</span>
+                  </div>
+                  <button type="button" data-action="edit" data-id="${escapeHtml(h.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer" title="編集">
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" data-action="delete" data-id="${escapeHtml(h.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="削除">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 3 Principles Details -->
+              <div class="mt-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="font-semibold text-slate-500 block mb-0.5">原則1：5分目標</span>
+                  <span class="text-slate-800 font-medium">${escapeHtml(h.fiveMinGoal)}</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="font-semibold text-slate-500 block mb-0.5">原則2：タイミング ${h.reminderTime ? `(${escapeHtml(h.reminderTime)})` : ''}</span>
+                  <span class="text-slate-800 font-medium">${escapeHtml(h.triggerTiming)}</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <span class="font-semibold text-slate-500 block mb-0.5">原則3：10秒代替行動</span>
+                  <span class="text-slate-800 font-medium">${escapeHtml(h.fallbackGoal)}</span>
+                </div>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="mt-4 flex flex-wrap items-center gap-2.5">
+                <button type="button" data-action="log-full" data-id="${escapeHtml(h.id)}" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${fullBtnClass}">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span>${status === 'full' ? '5分クリア済み（取消）' : '5分クリア！'}</span>
+                </button>
+                <button type="button" data-action="log-mini" data-id="${escapeHtml(h.id)}" class="flex-1 min-w-[160px] py-2.5 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${miniBtnClass}">
+                  <i data-lucide="zap" class="w-4 h-4"></i>
+                  <span>${status === 'mini' ? '10秒代替で維持済み（取消）' : '10秒代替でつなぐ'}</span>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderAnalyticsView() {
+        // 1. 14-day Trend Chart
+        const labels = [];
+        const fullSeries = [];
+        const miniSeries = [];
+        for (let i = -13; i <= 0; i++) {
+          const dStr = getDateStr(i);
+          labels.push(dStr.slice(5).replace('-', '/'));
+          let fCount = 0;
+          let mCount = 0;
+          state.habits.forEach(h => {
+            if (h.logs[dStr] === 'full') fCount++;
+            else if (h.logs[dStr] === 'mini') mCount++;
+          });
+          fullSeries.push(fCount);
+          miniSeries.push(mCount);
+        }
+
+        const ctx = document.getElementById('trend-chart').getContext('2d');
+        if (state.trendChart) state.trendChart.destroy();
+        state.trendChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: '5分クリア', data: fullSeries, backgroundColor: '#10b981', borderRadius: 4 },
+              { label: '10秒代替で維持', data: miniSeries, backgroundColor: '#fbbf24', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { display: false } },
+              y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+
+        // 2. 30-day Heatmaps
+        const heatmapEl = document.getElementById('heatmap-list');
+        if (state.habits.length === 0) {
+          heatmapEl.innerHTML = '<p class="text-sm text-slate-500">習慣を追加すると30日間の継続カレンダーが表示されます。</p>';
+        } else {
+          heatmapEl.innerHTML = state.habits.map(h => {
+            let activeDays = 0;
+            const cells = [];
+            for (let i = -29; i <= 0; i++) {
+              const dStr = getDateStr(i);
+              const val = h.logs[dStr];
+              if (val) activeDays++;
+              const colorClass = val === 'full'
+                ? 'bg-emerald-500'
+                : val === 'mini'
+                ? 'bg-amber-400'
+                : 'bg-slate-100';
+              const labelText = val === 'full' ? '5分クリア' : val === 'mini' ? '10秒代替' : '未記録';
+              cells.push(`<div class="heatmap-cell w-full aspect-square rounded-md ${colorClass}" title="${dStr}: ${labelText}"></div>`);
+            }
+            const pct = Math.round((activeDays / 30) * 100);
+            return `
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-sm font-bold text-slate-900">${escapeHtml(h.title)}</span>
+                  <span class="text-xs font-semibold text-indigo-700">${activeDays} / 30日（${pct}%）</span>
+                </div>
+                <div class="grid grid-cols-10 sm:grid-cols-15 gap-1.5" style="grid-template-columns: repeat(15, minmax(0, 1fr));">
+                  ${cells.join('')}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // 3. Diagnostic
+        const diagEl = document.getElementById('diagnostic-list');
+        diagEl.innerHTML = state.habits.map(h => {
+          const c = calcPrincipleCompliance(h);
+          const badge = (ok, text) => ok
+            ? `<span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">✓ ${text}</span>`
+            : `<span class="inline-flex items-center gap-1 text-xs font-medium text-rose-700 bg-rose-50 px-2 py-1 rounded-lg">✕ ${text}</span>`;
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200">
+              <span class="text-sm font-bold text-slate-800">${escapeHtml(h.title)}</span>
+              <div class="flex flex-wrap gap-1.5">
+                ${badge(c.p1, '5分以内')}
+                ${badge(c.p2, 'タイミング+通知')}
+                ${badge(c.p3, '10秒代替あり')}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderGuideView() {
+        const ctx = document.getElementById('failure-rate-chart').getContext('2d');
+        if (state.failureChart) state.failureChart.destroy();
+        state.failureChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['ジムに行く', '60分以上の目標', '勉強', 'ストレッチ', '家でできる筋トレ'],
+            datasets: [{
+              label: '30日以内の挫折率 (%)',
+              data: [94.9, 94.3, 87.7, 85.0, 83.9],
+              backgroundColor: ['#e11d48', '#f43f5e', '#f59e0b', '#fbbf24', '#6366f1'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { min: 0, max: 100, ticks: { callback: v => v + '%' } },
+              y: { grid: { display: false } }
+            },
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+      }
+
+      function render() {
+        renderHeader();
+        document.getElementById('view-today').classList.toggle('hidden', state.activeTab !== 'today');
+        document.getElementById('view-analytics').classList.toggle('hidden', state.activeTab !== 'analytics');
+        document.getElementById('view-guide').classList.toggle('hidden', state.activeTab !== 'guide');
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.classList.toggle('tab-active', active);
+          btn.classList.toggle('text-slate-600', !active);
+        });
+
+        if (state.activeTab === 'today') renderTodayView();
+        if (state.activeTab === 'analytics') renderAnalyticsView();
+        if (state.activeTab === 'guide') renderGuideView();
+
+        if (window.lucide) {
+          lucide.createIcons();
+        }
+      }
+
+      // Modal Helpers
+      function updateDurationFeedback(mins) {
+        document.getElementById('minutes-display').textContent = String(mins);
+        const badge = document.getElementById('duration-badge');
+        if (mins <= 5) {
+          badge.textContent = 'ベスト！（継続率UP）';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        } else if (mins < 60) {
+          badge.textContent = '少し長め（5分以内がおすすめ）';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        } else {
+          badge.textContent = '危険：94.3%が挫折する長さです！';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800';
+        }
+      }
+
+      function openModal(habit = null) {
+        const modal = document.getElementById('habit-modal');
+        state.editingId = habit ? habit.id : null;
+        document.getElementById('modal-title').textContent = habit ? '習慣を編集する' : '新しい習慣を設計する';
+        document.getElementById('field-id').value = habit ? habit.id : '';
+        document.getElementById('field-title').value = habit ? habit.title : '';
+        document.getElementById('field-category').value = habit ? habit.category : 'study';
+        const mins = habit ? habit.estimatedMinutes : 5;
+        document.getElementById('field-minutes').value = String(mins);
+        updateDurationFeedback(mins);
+        document.getElementById('field-goal').value = habit ? habit.fiveMinGoal : '';
+        document.getElementById('field-trigger').value = habit ? habit.triggerTiming : '';
+        document.getElementById('field-reminder').value = habit ? (habit.reminderTime || '') : '20:00';
+        document.getElementById('field-fallback').value = habit ? habit.fallbackGoal : '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeModal() {
+        const modal = document.getElementById('habit-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openDeleteModal(id) {
+        const habit = state.habits.find(h => h.id === id);
+        if (!habit) return;
+        state.deletingId = id;
+        document.getElementById('delete-modal-desc').textContent = `「${habit.title}」とこれまでの継続記録を削除します。よろしいですか？`;
+        const modal = document.getElementById('delete-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDeleteModal() {
+        state.deletingId = null;
+        const modal = document.getElementById('delete-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // Event Listeners
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          render();
+        });
+      });
+
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          document.querySelectorAll('.filter-chip').forEach(b => {
+            const active = b.dataset.filter === state.filter;
+            b.className = active
+              ? 'filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white cursor-pointer transition'
+              : 'filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 cursor-pointer transition';
+          });
+          renderTodayView();
+          if (window.lucide) lucide.createIcons();
+        });
+      });
+
+      document.getElementById('btn-open-add').addEventListener('click', () => openModal(null));
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+
+      document.getElementById('field-minutes').addEventListener('input', e => {
+        updateDurationFeedback(Number(e.target.value));
+      });
+
+      document.querySelectorAll('.preset-trigger').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('field-trigger').value = btn.dataset.presetTrigger;
+        });
+      });
+
+      document.getElementById('habit-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const payload = {
+          title: document.getElementById('field-title').value.trim(),
+          category: document.getElementById('field-category').value,
+          estimatedMinutes: Number(document.getElementById('field-minutes').value),
+          fiveMinGoal: document.getElementById('field-goal').value.trim(),
+          triggerTiming: document.getElementById('field-trigger').value.trim(),
+          reminderTime: document.getElementById('field-reminder').value,
+          fallbackGoal: document.getElementById('field-fallback').value.trim()
+        };
+
+        if (state.editingId) {
+          const target = state.habits.find(h => h.id === state.editingId);
+          if (target) Object.assign(target, payload);
+          showToast(`「${payload.title}」を更新しました`);
+        } else {
+          state.habits.unshift({
+            id: 'h_' + Date.now(),
+            ...payload,
+            logs: {}
+          });
+          showToast(`「${payload.title}」を追加しました！`);
+        }
+        saveHabits();
+        closeModal();
+        render();
+      });
+
+      document.getElementById('habit-list').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const habit = state.habits.find(h => h.id === id);
+        if (!habit) return;
+        const today = getDateStr(0);
+
+        if (action === 'log-full') {
+          if (habit.logs[today] === 'full') {
+            delete habit.logs[today];
+            showToast('記録を取り消しました', 'info');
+          } else {
+            habit.logs[today] = 'full';
+            showToast(`「${habit.title}」5分クリア！素晴らしいです！`);
+            if (window.confetti) {
+              confetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
+            }
+          }
+          saveHabits();
+          render();
+        } else if (action === 'log-mini') {
+          if (habit.logs[today] === 'mini') {
+            delete habit.logs[today];
+            showToast('記録を取り消しました', 'info');
+          } else {
+            habit.logs[today] = 'mini';
+            showToast(`「${habit.title}」を10秒代替でつなぎました！ゼロ回避ナイス！`, 'amber');
+          }
+          saveHabits();
+          render();
+        } else if (action === 'edit') {
+          openModal(habit);
+        } else if (action === 'delete') {
+          openDeleteModal(id);
+        }
+      });
+
+      document.getElementById('btn-cancel-delete').addEventListener('click', closeDeleteModal);
+      document.getElementById('btn-confirm-delete').addEventListener('click', () => {
+        if (state.deletingId) {
+          state.habits = state.habits.filter(h => h.id !== state.deletingId);
+          saveHabits();
+          showToast('習慣を削除しました', 'info');
+        }
+        closeDeleteModal();
+        render();
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        state.habits = createDefaultHabits();
+        saveHabits();
+        showToast('サンプル履歴を初期状態に戻しました', 'info');
+        render();
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.habits, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `keizoku_backup_${getDateStr(0)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('バックアップファイルを保存しました');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (Array.isArray(parsed)) {
+              state.habits = parsed;
+              saveHabits();
+              render();
+              showToast('バックアップからデータを復元しました');
+            } else {
+              showToast('形式が正しくありません', 'amber');
+            }
+          } catch (err) {
+            showToast('ファイルの読み込みに失敗しました', 'amber');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
